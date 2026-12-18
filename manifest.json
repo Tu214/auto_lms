@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "Rikkei LMS Session Auto-Bypass",
+  "version": "1.1.0",
+  "description": "Auto-bypass tuần tự Video → Bài đọc → Trắc nghiệm theo Session với Google AI (Gemini) và API Sniffer cho Rikkei LMS.",
+  "icons": {
+    "16": "logo/lms_bypass.png",
+    "32": "logo/lms_bypass.png",
+    "48": "logo/lms_bypass.png",
+    "128": "logo/lms_bypass.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://lms-student.rikkei.edu.vn/*",
+    "https://www.youtube.com/embed/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://*.amazonaws.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "logo/lms_bypass.png"
+      ],
+      "matches": [
+        "https://lms-student.rikkei.edu.vn/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lms-student.rikkei.edu.vn/*"
+      ],
+      "js": [
+        "src/interceptor.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://lms-student.rikkei.edu.vn/*"
+      ],
+      "js": [
+        "sakuga-vfx-main/core.js",
+        "src/endpoints.config.js",
+        "src/ai-solver.js",
+        "src/runner.js",
+        "src/ui.js"
+      ],
+      "css": [
+        "src/ui.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/embed/*"
+      ],
+      "js": [
+        "src/youtube-helper.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}

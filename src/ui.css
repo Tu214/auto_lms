@@ -1,0 +1,823 @@
+/* Rikkei LMS Session Auto-Bypass — Pro DevTools Dark UI + Sakuga VFX */
+
+@keyframes rk-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rk-border-pulse {
+  0%,
+  100% {
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(56, 189, 248, 0.22),
+      0 0 22px rgba(2, 132, 199, 0.22);
+  }
+  50% {
+    border-color: rgba(56, 189, 248, 0.9);
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(56, 189, 248, 0.45),
+      0 0 32px rgba(56, 189, 248, 0.34);
+  }
+}
+
+@keyframes rk-bar-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes rk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Panel Container (z-index sits just below SakugaFX overlay canvas 2147483000) */
+#rk-panel {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  width: 420px;
+  max-width: calc(100vw - 24px);
+  background: rgba(9, 9, 11, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f4f4f5;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  z-index: 2147482000;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  box-sizing: border-box;
+  overflow: hidden;
+  animation: rk-panel-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 180ms ease, box-shadow 220ms ease;
+}
+
+#rk-panel.rk-running {
+  animation: rk-border-pulse 2.2s ease-in-out infinite;
+}
+
+#rk-panel.rk-paused {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(245, 158, 11, 0.22);
+}
+
+#rk-panel *,
+#rk-panel *::before,
+#rk-panel *::after {
+  box-sizing: border-box;
+}
+
+/* Draggable Header */
+.rk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  background: #0c0c0e;
+  border-bottom: 1px solid #27272a;
+  cursor: grab;
+  user-select: none;
+}
+
+.rk-header:active {
+  cursor: grabbing;
+}
+
+.rk-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rk-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid #27272a;
+  background: #18181b;
+}
+
+.rk-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+  flex-shrink: 0;
+  transition: background 150ms ease, box-shadow 150ms ease;
+}
+
+.rk-dot.running {
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+.rk-dot.paused {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24);
+}
+
+.rk-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rk-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rk-ctx-badge {
+  font-size: 10.5px;
+  color: #a1a1aa;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
+.rk-icon-btn {
+  background: #18181b;
+  color: #a1a1aa;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.rk-icon-btn:hover {
+  background: #27272a;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+
+/* Body */
+.rk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  max-height: 82vh;
+  overflow-y: auto;
+}
+
+#rk-panel.rk-collapsed .rk-body {
+  display: none;
+}
+
+/* Segmented Control Tabs */
+.rk-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #18181b;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #27272a;
+}
+
+.rk-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: #a1a1aa;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.rk-tab-btn:hover {
+  color: #f4f4f5;
+}
+
+.rk-tab-btn.active {
+  background: #27272a;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.rk-tab-pane {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rk-tab-pane.active {
+  display: flex;
+}
+
+/* Section Card Surface */
+.rk-section {
+  background: #121215;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Form Elements */
+.rk-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rk-field-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #a1a1aa;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.rk-label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #d4d4d8;
+}
+
+.rk-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #71717a;
+}
+
+.rk-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #52525b;
+  flex-shrink: 0;
+}
+
+.rk-status-pill.is-ok {
+  color: #4ade80;
+}
+
+.rk-status-pill.is-ok .rk-status-dot {
+  background: #22c55e;
+}
+
+.rk-status-pill.is-warn {
+  color: #f59e0b;
+}
+
+.rk-status-pill.is-warn .rk-status-dot {
+  background: #f59e0b;
+}
+
+.rk-input,
+.rk-select {
+  width: 100%;
+  background: #050507;
+  color: #f4f4f5;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.rk-mono {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 11px;
+}
+
+.rk-input:hover,
+.rk-select:hover {
+  border-color: #3f3f46;
+}
+
+.rk-input:focus,
+.rk-select:focus {
+  border-color: #38bdf8;
+}
+
+.rk-input::placeholder {
+  color: #52525b;
+}
+
+.rk-input-sm {
+  width: 72px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.rk-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #d4d4d8;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rk-checkbox-label input[type="checkbox"] {
+  accent-color: #0284c7;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Buttons */
+.rk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #f4f4f5;
+  background: #18181b;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+  white-space: nowrap;
+}
+
+.rk-btn svg,
+.rk-icon-btn svg,
+.rk-tab-btn svg,
+.rk-label-with-icon svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.rk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rk-btn-primary {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  font-weight: 600;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.rk-btn-primary:hover:not(:disabled) {
+  background: #0369a1;
+  border-color: #38bdf8;
+}
+
+.rk-btn-secondary {
+  background: #18181b;
+  color: #e4e4e7;
+  border-color: #27272a;
+}
+
+.rk-btn-secondary:hover:not(:disabled) {
+  background: #27272a;
+  border-color: #3f3f46;
+  color: #ffffff;
+}
+
+.rk-btn-warn {
+  background: #18181b;
+  border-color: #3f3f46;
+  color: #f59e0b;
+}
+
+.rk-btn-warn:hover:not(:disabled) {
+  background: #27272a;
+  border-color: #b45309;
+}
+
+.rk-btn-danger {
+  background: #18181b;
+  border-color: #3f3f46;
+  color: #ef4444;
+}
+
+.rk-btn-danger:hover:not(:disabled) {
+  background: #2a1215;
+  border-color: #7f1d1d;
+}
+
+.rk-btn-sm {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.rk-btn-icon-only {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.rk-btn.is-loading svg {
+  animation: rk-spin 700ms linear infinite;
+}
+
+.rk-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+/* Lesson List */
+.rk-lesson-list {
+  max-height: 118px;
+  overflow-y: auto;
+  background: #050507;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rk-lesson-empty {
+  color: #71717a;
+  font-size: 11px;
+  text-align: center;
+  padding: 12px 6px;
+}
+
+.rk-lesson-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.rk-lesson-item:hover {
+  background: #18181b;
+}
+
+.rk-lesson-item input[type="checkbox"] {
+  accent-color: #0284c7;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.rk-lesson-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e4e4e7;
+}
+
+.rk-lesson-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 10px;
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #27272a;
+  background: #121215;
+}
+
+.rk-lesson-status.done {
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.28);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.rk-lesson-status.pending {
+  color: #a1a1aa;
+}
+
+.rk-lesson-status.locked {
+  color: #71717a;
+}
+
+/* Progress Bar with Smooth Spring Motion & Leading-Edge Shimmer */
+.rk-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rk-progress-text {
+  font-size: 11px;
+  color: #d4d4d8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rk-progress-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-progress-pct {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  color: #38bdf8;
+  font-weight: 600;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.rk-progress-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: #050507;
+  border: 1px solid #27272a;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rk-progress-bar {
+  position: relative;
+  height: 100%;
+  width: 0%;
+  background: #0284c7;
+  border-radius: 999px;
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease;
+  overflow: hidden;
+}
+
+.rk-progress-bar.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(186, 230, 253, 0.55),
+    transparent
+  );
+  animation: rk-bar-shimmer 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rk-progress-bar.is-complete {
+  background: #22c55e;
+}
+
+/* Live Console Log */
+.rk-console-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  margin-bottom: 4px;
+}
+
+.rk-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: #71717a;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.rk-link-btn:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.rk-console {
+  height: 132px;
+  overflow-y: auto;
+  background: #050507;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rk-log-line {
+  word-break: break-word;
+  color: #d4d4d8;
+}
+
+.rk-log-time {
+  color: #52525b;
+  margin-right: 5px;
+}
+
+.rk-tag-OK {
+  color: #4ade80;
+  font-weight: 600;
+}
+
+.rk-tag-SKIP {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.rk-tag-ERR {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.rk-tag-INFO {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+/* API Sniffer Tab */
+.rk-sniffer-list {
+  max-height: 150px;
+  overflow-y: auto;
+  background: #050507;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rk-sniffer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 10.5px;
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.rk-sniffer-item:hover {
+  background: #18181b;
+}
+
+.rk-sniffer-item.selected {
+  background: #18181b;
+  border-color: #38bdf8;
+}
+
+.rk-method {
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  flex-shrink: 0;
+}
+
+.rk-method-POST,
+.rk-method-PUT,
+.rk-method-PATCH {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+}
+
+.rk-method-GET {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+}
+
+.rk-method-DELETE {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+
+.rk-sniffer-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e4e4e7;
+}
+
+.rk-sniffer-status {
+  color: #71717a;
+  flex-shrink: 0;
+}
+
+.rk-code-box {
+  margin: 0;
+  max-height: 112px;
+  overflow: auto;
+  background: #050507;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 10.5px;
+  color: #4ade80;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rk-code-box.res {
+  color: #e4e4e7;
+}
+
+/* Thin Custom Scrollbar (4px) */
+#rk-panel ::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+#rk-panel ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#rk-panel ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 999px;
+}
+
+#rk-panel ::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
